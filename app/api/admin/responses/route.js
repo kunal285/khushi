@@ -25,12 +25,12 @@ export async function GET(request) {
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
 
   const filter = {};
-  if (relationship && relationships.includes(relationship)) {
-    filter.relationship = relationship;
+  if (relationship) {
+    filter.relationship = new RegExp(`^${escapeRegex(relationship.slice(0, 100))}$`, 'i');
   }
   if (search) {
     const regex = new RegExp(escapeRegex(search.slice(0, 80)), 'i');
-    filter.$or = [{ fullName: regex }, { profession: regex }];
+    filter.$or = [{ fullName: regex }, { profession: regex }, { relationship: regex }];
   }
 
   try {
