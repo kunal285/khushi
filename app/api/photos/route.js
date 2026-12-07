@@ -1,0 +1,16 @@
+import {randomUUID} from 'crypto';
+import sharp from 'sharp';
+import {z} from 'zod';
+import {connectDB} from '@/lib/mongodb';
+import {getAdmin} from '@/lib/auth';
+import {sameOrigin,jsonError} from '@/lib/security';
+import {savePhoto,deletePhoto} from '@/lib/photo-storage';
+import Photo from '@/models/Photo';
+import Settings from '@/models/PhotoSettings';
+export const runtime='nodejs';
+export async function GET(){try{await connectDB();const [photos,settings]=await Promise.all([Photo.find().select('-path').sort({order:1,createdAt:1}).lean(),Settings.findById('gallery').lean()]);return Response.json({photos,heroId:settings?.heroId||null},{headers:{'Cache-Control':'no-store'}});}catch{return jsonError('Photos are temporarily unavailable.',503);}}
+async function authorize(req){return sameOrigin(req)&&await getAdmin();}
+export async function POST(req){try{if(!await authorize(req))return jsonError('Unauthorized.',403);const form=await req.formData();const file=form.get('file');const alt=String(form.get('alt')||'').trim();if(!file||typeof file.arrayBuffer!=='function'||file.size>3500000||!['image/jpeg','image/png','image/webp'].includes(file.type)||!alt||alt.length>200)return jsonError('Choose a JPEG, PNG or WebP under 3.5 MB and add alt text.');const bytes=await file.arrayBuffer();const {data,info}=await sharp(Buffer.from(bytes),{limitInputPixels:40000000}).rotate().resize({width:1800,height:2200,fit:'inside',withoutEnlargement:true}).webp({quality:85}).toBuffer({resolveWithObject:true});const path=`khushi/${randomUUID()}.webp`;await savePhoto(path,data);try{const photo=await Photo.create({path,alt,width:info.width,height:info.height});photo.url=`/api/photos/${photo._id}/image`;await photo.save();return Response.json({photo},{status:201});}catch(error){await deletePhoto(path).catch(()=>{});throw error;}}catch(error){console.error('Photo upload failed',error);return jsonError('Photo could not be uploaded.',500);}}
+const edit=z.object({id:z.string().regex(/^[a-f0-9]{24}$/i),alt:z.string().trim().min(1).max(200).optional(),caption:z.string().trim().max(300).optional(),order:z.number().int().min(0).max(10000).optional(),hero:z.boolean().optional()}).strict();
+export async function PATCH(req){try{if(!await authorize(req))return jsonError('Unauthorized.',403);const parsed=edit.safeParse(await req.json());if(!parsed.success)return jsonError('Invalid photo details.');const {id,hero,...updates}=parsed.data;const photo=await Photo.findByIdAndUpdate(id,{$set:updates},{new:true,runValidators:true});if(!photo)return jsonError('Photo not found.',404);if(hero)await Settings.findByIdAndUpdate('gallery',{$set:{heroId:id}},{upsert:true});return Response.json({photo});}catch{return jsonError('Could not update photo.',500);}}
+export async function DELETE(req){try{if(!await authorize(req))return jsonError('Unauthorized.',403);const id=new URL(req.url).searchParams.get('id');if(!/^[a-f0-9]{24}$/i.test(id||''))return jsonError('Invalid photo.');const photo=await Photo.findById(id);if(!photo)return jsonError('Photo not found.',404);await deletePhoto(photo.path);await Photo.deleteOne({_id:id});await Settings.updateOne({_id:'gallery',heroId:id},{$unset:{heroId:1}});return Response.json({deleted:true});}catch{return jsonError('Could not delete photo.',500);}}

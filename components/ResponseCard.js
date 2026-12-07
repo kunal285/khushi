@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
+export default function ResponseCard({item}){return <Link href={`/admin/responses/${item._id}`} className="card block p-5 transition hover:-translate-y-0.5 hover:shadow-lg md:p-6"><div className="flex items-start justify-between gap-4"><div><p className="serif text-xl">{item.fullName}</p><p className="mt-1 text-xs text-[#8e817b]">{item.relationship} · {new Date(item.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</p></div><ArrowUpRight size={18} className="text-[#ab777d]"/></div><p className="mt-4 line-clamp-2 text-sm leading-6 text-[#716864]">{item.finalMessage}</p></Link>}

@@ -1,0 +1,3 @@
+import Link from 'next/link';
+import { Heart, ArrowUpRight } from 'lucide-react';
+export default function Navbar({action=true}){return <header className="relative z-10 border-b border-[#e9e2db] bg-[#fbf8f4]/90"><div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 md:px-10"><Link href="/" className="flex items-center gap-2 text-xs font-bold tracking-[.18em] uppercase"><span className="grid h-9 w-9 place-items-center rounded-full bg-[#ead6d3] text-[#a36d74]"><Heart size={16} strokeWidth={1.7}/></span><span>Know Khushi Better</span></Link>{action&&<Link href="/feedback" className="hidden items-center gap-2 text-sm font-semibold text-[#795b5d] sm:flex">Share your perspective <ArrowUpRight size={16}/></Link>}</div></header>}
