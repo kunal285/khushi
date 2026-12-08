@@ -21,6 +21,8 @@ export default function ResponseDetailModal({ response, onClose, onRequestDelete
       title: 'About the respondent',
       items: [
         ['Full Name', response.fullName],
+        ['Mobile Number', response.mobileNumber || 'Not provided'],
+        ['Email Address', response.email || 'Not provided'],
         ['Profession / Occupation', response.profession],
         ['Relationship with Khushi', response.relationship],
         ['Submitted On', formatResponseDate(response.submittedAt)],

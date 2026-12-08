@@ -30,7 +30,13 @@ export async function GET(request) {
   }
   if (search) {
     const regex = new RegExp(escapeRegex(search.slice(0, 80)), 'i');
-    filter.$or = [{ fullName: regex }, { profession: regex }, { relationship: regex }];
+    filter.$or = [
+      { fullName: regex },
+      { mobileNumber: regex },
+      { email: regex },
+      { profession: regex },
+      { relationship: regex },
+    ];
   }
 
   try {

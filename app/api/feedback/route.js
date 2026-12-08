@@ -78,6 +78,8 @@ export async function POST(request) {
 
     const created = await Feedback.create({
       fullName: data.fullName,
+      mobileNumber: data.mobileNumber,
+      email: data.email,
       profession: data.profession,
       relationship: data.relationship,
       positiveQualities: data.positiveQualities,
